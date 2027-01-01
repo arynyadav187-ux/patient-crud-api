@@ -1,0 +1,80 @@
+
+{
+  "P001": {
+    "id": "P001",
+    "name": "Ananya Sharma",
+    "city": "Guwahati",
+    "age": 28,
+    "gender": "female",
+    "height": 1.65,
+    "weight": 90,
+    "bmi": 33.06,
+    "verdict": "Obese"
+  },
+  "P002": {
+    "id": "P002",
+    "name": "Rohan Verma",
+    "city": "Lucknow",
+    "age": 34,
+    "gender": "male",
+    "height": 1.78,
+    "weight": 72,
+    "bmi": 22.72,
+    "verdict": "Normal"
+  },
+  "P003": {
+    "id": "P003",
+    "name": "Priya Nair",
+    "city": "Kochi",
+    "age": 24,
+    "gender": "female",
+    "height": 1.6,
+    "weight": 45,
+    "bmi": 17.58,
+    "verdict": "Underweight"
+  },
+  "P004": {
+    "id": "P004",
+    "name": "Vikram Singh",
+    "city": "Jaipur",
+    "age": 42,
+    "gender": "male",
+    "height": 1.75,
+    "weight": 84.5,
+    "bmi": 27.59,
+    "verdict": "Overweight"
+  },
+  "P005": {
+    "id": "P005",
+    "name": "Sneha Patel",
+    "city": "Ahmedabad",
+    "age": 31,
+    "gender": "female",
+    "height": 1.58,
+    "weight": 62,
+    "bmi": 24.84,
+    "verdict": "Normal"
+  },
+  "P006": {
+    "id": "P006",
+    "name": "Arjun Mehta",
+    "city": "Mumbai",
+    "age": 49,
+    "gender": "male",
+    "height": 1.7,
+    "weight": 96,
+    "bmi": 33.22,
+    "verdict": "Obese"
+  },
+  "P007": {
+    "id": "P007",
+    "name": "Kavita Reddy",
+    "city": "Hyderabad",
+    "age": 27,
+    "gender": "female",
+    "height": 1.68,
+    "weight": 58.5,
+    "bmi": 20.73,
+    "verdict": "Normal"
+  }
+}
