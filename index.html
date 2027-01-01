@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Management System</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { max-width: 960px; margin: 24px auto; padding: 0 16px; background: #f4f6f8; color: #222; }
+    h1 { margin-bottom: 4px; }
+    .subtitle { color: #666; margin-top: 0; margin-bottom: 20px; }
+    .card { background: #fff; padding: 16px 20px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 18px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    input, select, button { padding: 8px 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95rem; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 500; }
+    button:hover { background: #1d4ed8; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button.secondary { background: #4b5563; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 0.92rem; }
+    th { background: #f9fafb; }
+    #status { margin-top: 10px; font-size: 0.9rem; font-weight: 500; color: #16a34a; min-height: 20px; }
+    #status.error { color: #dc2626; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <h1>Patient Management System</h1>
+  <p class="subtitle">Simple frontend connected to your FastAPI backend (<code>http://127.0.0.1:8000</code>)</p>
+
+  <div id="status"></div>
+
+  <!-- Add / Update Patient -->
+  <div class="card">
+    <h2>Add / Create Patient (POST /create)</h2>
+    <div class="grid">
+      <input id="p-id" placeholder="ID (e.g. P006)" />
+      <input id="p-name" placeholder="Name" />
+      <input id="p-city" placeholder="City" />
+      <input id="p-age" type="number" placeholder="Age" />
+      <select id="p-gender">
+        <option value="male">male</option>
+        <option value="female">female</option>
+        <option value="others">others</option>
+      </select>
+      <input id="p-height" type="number" step="0.01" placeholder="Height (m)" />
+      <input id="p-weight" type="number" step="0.1" placeholder="Weight (kg)" />
+    </div>
+    <div class="row" style="margin-top: 12px;">
+      <button onclick="createPatient()">Create Patient</button>
+      <button class="secondary" onclick="updatePatient()">Update by ID (PUT)</button>
+    </div>
+  </div>
+
+  <!-- Sort & View Controls -->
+  <div class="card">
+    <div class="row">
+      <button onclick="loadPatients()">View All (/view)</button>
+      <select id="sort-by">
+        <option value="height">height</option>
+        <option value="weight">weight</option>
+        <option value="bmi">bmi</option>
+      </select>
+      <select id="sort-order">
+        <option value="asc">asc</option>
+        <option value="desc">desc</option>
+      </select>
+      <button class="secondary" onclick="sortPatients()">Sort (/sort)</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>City</th>
+          <th>Age</th>
+          <th>Gender</th>
+          <th>Height (m)</th>
+          <th>Weight (kg)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="patient-table"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:8000";
+
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = isError ? "error" : "";
+    }
+
+    function renderTable(items, isDict = true) {
+      const tbody = document.getElementById("patient-table");
+      tbody.innerHTML = "";
+
+      const entries = isDict ? Object.entries(items) : items.map((p, i) => [p.id || `#${i+1}`, p]);
+
+      entries.forEach(([id, p]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${id}</td>
+          <td>${p.name ?? ""}</td>
+          <td>${p.city ?? ""}</td>
+          <td>${p.age ?? ""}</td>
+          <td>${p.gender ?? ""}</td>
+          <td>${p.height ?? ""}</td>
+          <td>${p.weight ?? ""}</td>
+          <td>${isDict ? `<button class="danger" onclick="deletePatient('${id}')">Delete</button>` : "-"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadPatients() {
+      try {
+        const res = await fetch(`${API}/view`);
+        const data = await res.json();
+        renderTable(data, true);
+        showStatus("Loaded patients.");
+      } catch (err) {
+        showStatus("Could not reach backend. Is uvicorn running?", true);
+      }
+    }
+
+    async function sortPatients() {
+      const sortBy = document.getElementById("sort-by").value;
+      const order = document.getElementById("sort-order").value;
+      try {
+        // Matches your route parameter name: Sort_by
+        const res = await fetch(`${API}/sort?Sort_by=${sortBy}&order=${order}`);
+        const data = await res.json();
+        if (!res.ok) return showStatus(data.detail || "Sort failed", true);
+        renderTable(data, false);
+        showStatus(`Sorted by ${sortBy} (${order}).`);
+      } catch (err) {
+        showStatus("Error sorting patients.", true);
+      }
+    }
+
+    async function createPatient() {
+      const payload = {
+        id: document.getElementById("p-id").value.trim(),
+        name: document.getElementById("p-name").value.trim(),
+        city: document.getElementById("p-city").value.trim(),
+        age: Number(document.getElementById("p-age").value),
+        gender: document.getElementById("p-gender").value,
+        height: Number(document.getElementById("p-height").value),
+        weight: Number(document.getElementById("p-weight").value)
+      };
+
+      const res = await fetch(`${API}/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.detail || "Create failed", true);
+      showStatus(data.message);
+      loadPatients();
+    }
+
+    async function updatePatient() {
+      const id = document.getElementById("p-id").value.trim();
+      if (!id) return showStatus("Enter a Patient ID to update.", true);
+
+      const payload = {};
+      const name = document.getElementById("p-name").value.trim();
+      const city = document.getElementById("p-city").value.trim();
+      const age = document.getElementById("p-age").value;
+      const gender = document.getElementById("p-gender").value;
+      const height = document.getElementById("p-height").value;
+      const weight = document.getElementById("p-weight").value;
+
+      if (name) payload.name = name;
+      if (city) payload.city = city;
+      if (age) payload.age = Number(age);
+      if (gender) payload.gender = gender;
+      if (height) payload.height = Number(height);
+      if (weight) payload.weight = Number(weight);
+
+      const res = await fetch(`${API}/edit/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.detail || "Update failed", true);
+      showStatus(data.message);
+      loadPatients();
+    }
+
+    async function deletePatient(id) {
+      const res = await fetch(`${API}/delete/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.detail || "Delete failed", true);
+      showStatus(data.message);
+      loadPatients();
+    }
+
+    loadPatients();
+  </script>
+</body>
+</html>
